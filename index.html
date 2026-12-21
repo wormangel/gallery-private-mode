@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private mode for Noodle Gallery: a proposal</title>
+<meta name="claude:search" content="A proposal for the Noodle Gallery community to add an opt-in private mode: filtering by parent tags, a per-photo private flag, and tag rules that make photos private, unlocked with a PIN. It links the many Immich and Gallery requests for this, argues against separate accounts as the answer, shows labelled UI mockups made on a throwaway Gallery, and sets out the technical design and a pull request plan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171c);--ink:light-dark(#14161c,#e9ebf0);--mute:light-dark(#575c68,#a3a8b4);--line:light-dark(#e3e5ea,#2b2f38);--plane:light-dark(#f2f4f8,#1d2027);--acc:light-dark(#2448c9,#8aa6ff);--accbg:light-dark(#e8edfc,#1f2a4d);--mock:#c81e1e;--ok:light-dark(#18794e,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.92em;background:var(--plane);padding:1px 5px;border-radius:4px}
+html{scroll-padding-top:72px}
+a{color:var(--acc);text-underline-offset:2px}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 18px;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 14px;font-weight:700}
+h3{font-size:20px;line-height:1.25;margin:26px 0 8px}
+p{margin:0 0 14px;max-width:70ch}
+ul,ol{max-width:70ch;padding-inline-start:22px}li{margin-bottom:6px}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0;border-top:1px solid var(--line)}
+nav.scroll{display:flex;gap:6px;padding:10px 20px;white-space:nowrap;border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);padding:8px 12px;border-radius:999px;font-size:15px}
+nav.scroll a:hover{background:var(--plane)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5;justify-content:center}}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:center;padding:48px 0 40px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.by{color:var(--mute);font-size:15px;margin-bottom:22px}
+.lead{font-size:19px;line-height:1.5}
+.ask{background:var(--accbg);border-radius:14px;padding:16px 18px;margin-top:18px}
+.ask b{display:block;margin-bottom:4px}
+figure{margin:0}
+figure img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line);cursor:zoom-in}
+figcaption{font-size:14.5px;color:var(--mute);margin-top:8px;line-height:1.45}
+figcaption b{color:var(--ink)}
+.flag{display:inline-block;background:var(--mock);color:#fff;font-weight:700;font-size:12.5px;padding:2px 8px;border-radius:5px;margin-inline-end:6px;vertical-align:1px}
+.flag.today{background:#3a3d45}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+@media(max-width:900px){.three{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--plane);border-radius:16px;padding:20px 20px 8px}
+.card .n{font-weight:700;color:var(--acc);font-size:15px}
+.card h3{margin-top:4px}
+.card dl{margin:0}.card dt{font-weight:600;font-size:14.5px;margin-top:10px}.card dd{margin:2px 0 0;font-size:15.5px}
+.bars{display:grid;gap:7px;margin:18px 0 8px;max-width:980px}
+.bar{display:grid;grid-template-columns:minmax(0,22em) minmax(0,1fr);gap:12px;align-items:center;font-size:15px}
+.bar .t a{color:var(--ink);text-decoration-color:var(--line)}
+.bar .t small{color:var(--mute)}
+.bar .v{display:flex;align-items:center;gap:8px}
+.bar .v i{display:block;height:14px;border-radius:3px;background:var(--acc);min-width:3px}
+.bar .v i.g{background:var(--mute)}
+.bar .v span{font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:640px){.bar{grid-template-columns:minmax(0,1fr)}.bar .t{font-size:14.5px}}
+.grp{font-weight:700;margin-top:22px;font-size:15px;color:var(--mute)}
+.quote{border-inline-start:3px solid var(--acc);padding:4px 0 4px 16px;margin:14px 0;max-width:70ch}
+.quote p{margin:0 0 4px;font-size:17px}
+.quote cite{font-style:normal;font-size:14px;color:var(--mute)}
+.alts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+@media(max-width:800px){.alts{grid-template-columns:minmax(0,1fr)}}
+.alt{border:1px solid var(--line);border-radius:14px;padding:16px 18px 6px}
+.alt h3{margin:0 0 6px;font-size:18px}
+.alt p{font-size:15.5px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:14px 0}
+th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+td.y{color:var(--ok);font-weight:600}td.x{color:var(--mute)}
+tr.me td{background:var(--accbg)}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 24px;margin-top:22px}
+@media(max-width:800px){.shots{grid-template-columns:minmax(0,1fr)}}
+.shots .wide{grid-column:1/-1}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:700px){.pair{grid-template-columns:minmax(0,1fr)}}
+.steps{display:grid;gap:0;margin-top:18px;max-width:980px}
+.step{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.step .k{font-weight:700}.step .s{color:var(--mute);font-size:14.5px;text-align:end}
+.step p{margin:0;font-size:15.5px}
+@media(max-width:640px){.step{grid-template-columns:minmax(0,1fr)}.step .s{text-align:start}}
+.note{font-size:14.5px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+footer{padding:40px 0 60px;border-top:1px solid var(--line);font-size:14.5px;color:var(--mute)}
+footer p{max-width:90ch}
+dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}
+dialog::backdrop{background:rgba(0,0,0,.82)}
+dialog img{max-width:96vw;max-height:94vh;display:block;border-radius:8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#why">Why</a><a href="#demand">Who asked</a><a href="#changes">The three changes</a><a href="#unaffected">If you don't use it</a><a href="#alternatives">Why not accounts</a><a href="#views">Views</a><a href="#mockups">Mockups</a><a href="#design">Technical design</a><a href="#plan">PR plan</a><a href="#questions">Open questions for maintainers</a>
+</nav>
+
+<div class="w">
+  <div class="hero">
+    <div>
+      <h1>Private mode for Noodle Gallery</h1>
+      <div class="by">A proposal by wormangel · draft for discussion · 21 December 2026 · against Gallery v6.0.0-rc.0</div>
+      <p class="lead">Private photos stay in your one life timeline. With private mode locked, Gallery leaves them out, and a PIN brings them back. You can mark a photo private yourself, or let a tag you already use (say <code>Private</code>, and everything under it) do it.</p>
+      <p>The proposal has three small, opt-in pieces, each a separate PR. People who don't turn it on see no change.</p>
+      <div class="ask"><b>What I'm asking for</b>Feedback on the design before I write code for Gallery, mainly on the open questions for maintainers at the end. I'll write the spec and the PRs myself with Claude Code, following Gallery's rules.</div>
+    </div>
+    <figure>
+      <img src="img/unlocked-timeline.jpg" alt="Gallery timeline with private mode unlocked: private photos carry a small Private badge and the top bar shows Private shown, 14 min" loading="eager">
+      <figcaption><span class="flag">MOCKUP</span><b>Unlocked:</b> private photos are back in place, each with a small badge. The top bar shows how long they stay visible. While locked they simply aren't there.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<section id="why"><div class="w cols">
+  <div>
+    <h2>Why I'm proposing this</h2>
+    <p>Immich and now Noodle Gallery got me 99% of my dream photo library: every photo and video of my life in one timeline, on my own server, with all the cutting-edge features that Google Photos and others made popular (face detection and grouping, machine learning for smart search, automatic memories, map, etc.), plus the "power user" controls and knobs behind such features, all available to fit my needs. The last 1% is being able to show that timeline to someone next to me without some photos coming up. These features close that gap for me, so I'm going to build them for my own server anyway.</p>
+    <p>The trackers below show that I'm far from the only one asking, so I'd rather build this openly with you, to Gallery's standards, as PRs you can take, than as a private patch on my server.</p>
+  </div>
+  <div>
+    <h3 style="margin-top:0">The use case, in one sentence</h3>
+    <p>I'm browsing my timeline on the phone or laptop with someone beside me, and some photos are none of their business: documents, a surprise I'm planning, intimate moments, medical photos.</p>
+    <p>What that needs:</p>
+    <ul>
+      <li>Hide every photo marked private, or tagged under a private tag, everywhere: timeline, memories, search, map, people, albums.</li>
+      <li>It stays hidden by default. No toggle to remember, no filter chip anyone can untick.</li>
+      <li>Showing them again takes my PIN, and it locks again by itself.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section id="demand"><div class="w">
+  <h2>People have been asking for this for years</h2>
+  <p>Votes on the Immich and Gallery trackers, read on 21 December 2026. Grey bars are closed or resolved. Bars are to scale.</p>
+
+  <div class="grp">Hide private photos from the timeline, with a lock (change 2)</div>
+  <div class="bars">
+    <div class="bar"><div class="t"><a href="https://github.com/immich-app/immich/discussions/2451">Immich #2451 Private/protected images or albums</a> <small>closed as done by the Locked Folder, 22 May 2025</small></div><div class="v"><i class="g" style="width:100%"></i><span>704</span></div></div>
+    <div class="bar"><div class="t"><a href="https://github.com/immich-app/immich/discussions/5158">Immich #5158 Hide albums from the timeline</a> <small>resolved, locked</small></div><div class="v"><i class="g" style="width:43.6%"></i><span>307</span></div></div>
+    <div class="bar"><div class="t"><a href="https://github.com/immich-app/immich/discussions/18470">Immich #18470 Albums in the Locked Folder</a></div><div class="v"><i style="width:42.3%"></i><span>298</span></div></div>
+    <div class="bar"><div class="t"><a href="https://github.com/immich-app/immich/discussions/18645">Immich #18645 Toggleable private mode</a> <small>opened 4 days after #2451 closed</small></div><div class="v"><i style="width:18.9%"></i><span>133</span></div></div>
+    <div class="bar"><div class="t"><a href="https://github.com/immich-app/immich/discussions/6134">Immich #6134 Hide external libraries from the timeline</a></div><div class="v"><i style="width:12.5%"></i><span>88</span></div></div>
+    <div class="bar"><div class="t"><a href="https://github.com/immich-app/immich/discussions/5480">Immich #5480 Hide a person</a></div><div class="v"><i style="width:9.1%"></i><span>64</span></div></div>
+    <div class="bar"><div class="t"><a href="https://github.com/open-noodle/gallery/discussions/954">Gallery #954 Blur sensitive photos</a></div><div class="v"><i style="width:.3%"></i><span>2</span></div></div>
+  </div>
+
+  <div class="grp">Use tags to decide what's private or shown (change 3)</div>
+  <div class="bars">
+    <div class="bar"><div class="t"><a href="https://github.com/immich-app/immich/discussions/3477">Immich #3477 Timeline / home view filter</a></div><div class="v"><i style="width:6%"></i><span>42</span></div></div>
+    <div class="bar"><div class="t"><a href="https://github.com/immich-app/immich/discussions/3833">Immich #3833 NSFW handling</a></div><div class="v"><i style="width:5.7%"></i><span>40</span></div></div>
+    <div class="bar"><div class="t"><a href="https://github.com/immich-app/immich/discussions/18296">Immich #18296 Exclude tags from search</a></div><div class="v"><i style="width:3%"></i><span>21</span></div></div>
+    <div class="bar"><div class="t"><a href="https://github.com/immich-app/immich/discussions/16975">Immich #16975 Global private/NSFW tags</a> <small>closed as duplicate of #3477</small></div><div class="v"><i class="g" style="width:1.8%"></i><span>13</span></div></div>
+    <div class="bar"><div class="t"><a href="https://github.com/immich-app/immich/discussions/12610">Immich #12610 Hide tags from the timeline</a> <small>closed as duplicate of #3477</small></div><div class="v"><i class="g" style="width:1.7%"></i><span>12</span></div></div>
+  </div>
+
+  <div class="grp">Pick a parent tag in the filters (change 1)</div>
+  <div class="bars">
+    <div class="bar"><div class="t"><a href="https://github.com/open-noodle/gallery/discussions/891">Gallery #891 Parent tags in the filter panel</a> <small>no replies yet</small></div><div class="v"><i style="width:.2%"></i><span>1</span></div></div>
+  </div>
+  <p class="note">I found no Immich request specifically about filtering by parent tag. Change 1 is small, and it's here because changes 2 and 3 depend on parent tags working everywhere.</p>
+
+  <div class="grp">Saved views and rule-based selections (later, see Views)</div>
+  <div class="bars">
+    <div class="bar"><div class="t"><a href="https://github.com/immich-app/immich/discussions/1673">Immich #1673 Rule-based smart albums</a></div><div class="v"><i style="width:26.7%"></i><span>188</span></div></div>
+    <div class="bar"><div class="t"><a href="https://github.com/immich-app/immich/discussions/8331">Immich #8331 Save searches as albums</a></div><div class="v"><i style="width:5.1%"></i><span>36</span></div></div>
+    <div class="bar"><div class="t"><a href="https://github.com/immich-app/immich/discussions/18645#discussioncomment-13400434">ckewok's "custom views" comment on #18645</a> <small>the top comment</small></div><div class="v"><i style="width:4.4%"></i><span>31</span></div></div>
+  </div>
+
+  <h3>Two earlier PRs show people tried, and why they stalled</h3>
+  <ul>
+    <li><a href="https://github.com/immich-app/immich/pull/30009">Immich PR #30009</a>, lock albums: closed 18 Nov 2026 with no update after review.</li>
+    <li><a href="https://github.com/immich-app/immich/pull/33704">Immich PR #33704</a>, private tags across web and mobile: auto-closed as LLM-written within minutes. Gallery welcomes AI-assisted PRs that come with a spec and tests, which is why I'm proposing it here.</li>
+  </ul>
+  <p>The design I'm proposing follows <a href="https://github.com/immich-app/immich/discussions/18645#discussioncomment-18926150">rivetgeek's design on #18645</a> (14 Oct 2026): privacy is a property of the photo, a PIN-gated toggle reuses the Locked Folder PIN and session, and the server holds the state. He offered to write the schema and API PR and, a month later, wrote: <em>"Haven't heard anything in a month since my offer above."</em> Credit for that idea goes to him.</p>
+</div></section>
+
+<section id="changes"><div class="w">
+  <h2>The three changes</h2>
+  <p>Each builds on the one before, and each is useful on its own.</p>
+  <div class="three">
+    <div class="card">
+      <div class="n">Change 1 · PR 1</div>
+      <h3>Pick any tag level in the filters</h3>
+      <dl>
+        <dt>Problem</dt><dd>The timeline filter panel lists only tags attached directly to photos. With <code>Travel/Greece/Santorini</code> you can't pick <code>Travel</code>.</dd>
+        <dt>Who asked</dt><dd><a href="https://github.com/open-noodle/gallery/discussions/891">Gallery #891</a>.</dd>
+        <dt>What changes</dt><dd>The tag list shows the whole tree with "N inside" counts. The server already includes child tags when filtering: I checked on v6.0.0-rc.0 by picking <code>Private</code> in the mockup, and 4 photos came back.</dd>
+        <dt>For everyone else</dt><dd>Flat tags look exactly as today. Nothing to turn on.</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <div class="n">Change 2 · PR 2 (+ PR 4 for phones)</div>
+      <h3>A private flag and a lock</h3>
+      <dl>
+        <dt>Problem</dt><dd>No way to keep a photo in your timeline and albums while hiding it from whoever is looking at the screen.</dd>
+        <dt>Who asked</dt><dd><a href="https://github.com/immich-app/immich/discussions/18645">#18645</a>, <a href="https://github.com/immich-app/immich/discussions/2451">#2451</a>, <a href="https://github.com/immich-app/immich/discussions/18470">#18470</a>, <a href="https://github.com/immich-app/immich/discussions/5158">#5158</a> and more (above).</dd>
+        <dt>What changes</dt><dd>"Mark as private" on a photo or a selection. A lock button in the top bar, locked by default. The Locked Folder PIN unlocks it for 15 minutes, in this browser or app only. Private photos are never served through shared links or to other users, even while you're unlocked.</dd>
+        <dt>For everyone else</dt><dd>Off by default: no button, no badge, no extra query.</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <div class="n">Change 3 · PR 3</div>
+      <h3>Tags that make photos private</h3>
+      <dl>
+        <dt>Problem</dt><dd>Many of us already sort sensitive photos with tags (<code>Private/Documents</code>, <code>sensitive/…</code>). Marking each photo private again by hand would duplicate that work, and the two would drift apart.</dd>
+        <dt>Who asked</dt><dd><a href="https://github.com/immich-app/immich/discussions/3477">#3477</a> and its duplicates, <a href="https://github.com/immich-app/immich/discussions/18296">#18296</a>, <a href="https://github.com/immich-app/immich/discussions/3833">#3833</a>, closed <a href="https://github.com/immich-app/immich/pull/33704">PR #33704</a>.</dd>
+        <dt>What changes</dt><dd>In Settings → Private mode, pick tags: anything under them is private, including tags you add under them later. The check runs when photos are listed, so untagging, renaming or moving a tag is reflected immediately.</dd>
+        <dt>For everyone else</dt><dd>No rules means no tag lookup. Your tags themselves don't change.</dd>
+      </dl>
+    </div>
+  </div>
+</div></section>
+
+<section id="unaffected"><div class="w cols">
+  <div>
+    <h2>If you don't use it, nothing changes</h2>
+    <p>This was a hard requirement for me, and it's how Gallery already works.</p>
+    <ul>
+      <li><b>Off by default.</b> No lock button, no badges and no new menu entries until you turn private mode on in your settings. (Change 1, the tag tree, is the one visible change for everybody.)</li>
+      <li><b>No cost on the busiest query.</b> With private mode off, the timeline query is the same as today. With it on and no tag rules, the cost is one lookup in a small indexed table, like favorites.</li>
+      <li><b>Your data stays where it is.</b> The flag and the rules live in new Gallery tables keyed by asset and tag ids. No Immich table gets a new column (Gallery rule 1), and your tags and XMP sidecars stay as they are.</li>
+      <li><b>Old and stock apps keep working.</b> They never receive private photos, so they have nothing to hide and nothing to break (rules 2 and 6).</li>
+      <li><b>Switching back to Immich stays safe.</b> The revert script removes the new tables, and private photos become ordinary photos again (rule 3; see open questions).</li>
+      <li><b>The Locked Folder stays as it is.</b> It remains the stronger option for photos that should never be in the timeline at all.</li>
+    </ul>
+  </div>
+  <div>
+    <h3 style="margin-top:0">What it is not</h3>
+    <ul>
+      <li>Not encryption. Files and the database are as readable as today; this is about who sees what on screen and through the API.</li>
+      <li>Not a classifier. Nothing becomes private unless you mark it or tag it under one of your rules.</li>
+      <li>Not a replacement for the Locked Folder, Spaces or accounts. Those keep their own jobs.</li>
+    </ul>
+    <h3>Who it is for</h3>
+    <ul>
+      <li>One person with a single library, browsing with someone next to them.</li>
+      <li>Families on one server: every member's private photos are theirs alone, and a viewer's own rules only ever hide more from that viewer.</li>
+      <li>Anyone who shares links: private photos never go out through a link, including through the Immich Public Proxy.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section id="alternatives"><div class="w">
+  <h2>Why not "just use separate accounts"?</h2>
+  <div class="quote"><p>"That sounds like you'd be better off with separate accounts"</p><cite>bo0tzz (Immich maintainer), the only maintainer reply on <a href="https://github.com/immich-app/immich/discussions/18645#discussioncomment-16386598">#18645</a>, 30 Mar 2026</cite></div>
+  <p>Many of us use Gallery as the complete timeline of our lives. Private and sensitive memories have a time and a place in that timeline like any other: the trip, the hospital stay, the surprise, the relationship. It's just that not everyone has any business seeing them. Moving them to a second account, a Space or a folder takes them out of the life story they belong to. Memories, the map, people, albums and search would each show only half of it.</p>
+  <div class="quote"><p>"Seperate accounts is too problematic when it comes to switching accounts (especially on mobile), moving files between accounts, wanting to display multiple categories at once but not others."</p><cite>Aeroverra on <a href="https://github.com/immich-app/immich/discussions/18645#discussioncomment-18423592">#18645</a>, 13 Sep 2026</cite></div>
+  <div class="quote"><p>"Right now, I'm creating multiple accounts to keep them separate, but switching between them every time is too troublesome."</p><cite>thetbw on <a href="https://github.com/immich-app/immich/discussions/18645#discussioncomment-16185853">#18645</a>, 18 Mar 2026</cite></div>
+
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Option today</th><th>Stays in your one timeline, albums, memories</th><th>Hidden from search, map, people</th><th>Never in shared links</th><th>To see them again</th></tr></thead>
+    <tbody>
+      <tr><td>Second account</td><td class="x">no, it's a second library</td><td class="y">yes</td><td class="y">yes</td><td>log out and in; the app holds one account; photos can't move between accounts</td></tr>
+      <tr><td>Locked Folder</td><td class="x">no, and it removes the photo from every album</td><td class="y">yes</td><td class="y">yes</td><td>PIN, then a separate page</td></tr>
+      <tr><td>A Space hidden from your timeline</td><td class="x">only inside the Space</td><td class="x">no</td><td class="x">no</td><td>one menu click, no PIN, for anyone at the keyboard</td></tr>
+      <tr><td>Archive</td><td class="x">no; and a photo can't be archived and private at once</td><td class="x">yes by default, but one switch away: search's "In archive", the map's "Include archived"</td><td class="x">no: link visitors still see it in a shared album</td><td>open the Archive page, no PIN</td></tr>
+      <tr class="me"><td><b>Private mode (proposed)</b></td><td class="y">yes, while unlocked</td><td class="y">yes, while locked</td><td class="y">yes, always</td><td>PIN, 15 minutes, this device only</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">The "Space hidden from your timeline" row comes from Gallery v5.11.1 (checked 14 Dec 2026). The Archive row was tested on v6.0.0-rc.0 on 21 Dec 2026. The Gallery docs say it plainly: "Hiding tidies your view. It never restricts anyone's access."</p>
+
+  <h3>The other suggested answers</h3>
+  <div class="alts">
+    <div class="alt"><h3>The Locked Folder</h3><p><a href="https://github.com/immich-app/immich/discussions/2451">#2451</a> (704 votes) was closed as done when the Locked Folder shipped. <a href="https://github.com/immich-app/immich/discussions/18645">#18645</a> was opened four days later, and <a href="https://github.com/immich-app/immich/discussions/18470">#18470</a> asks for albums in the Locked Folder (298 votes). A vault was not what those people wanted: they wanted the photos to stay part of the library.</p></div>
+    <div class="alt"><h3>Archive, by hand or by a workflow</h3><p>Suggested on <a href="https://github.com/immich-app/immich/discussions/18296#discussioncomment-18449162">#18296</a>. Archive is a view setting, not privacy: anyone at the keyboard can open the Archive page or turn on "Include archived", and an archived photo in a shared album is still shown to link visitors. Workflows also match exact tag ids, have no "untagged" trigger and don't apply to photos tagged earlier.</p><p>And Archive already has a job: it's the catch-all for everything people keep out of the timeline for any reason, such as screenshots, receipts, bills and scanned documents. Sensitive photos would end up mixed in with that clutter, so the private memories lose their place among the real photos and are buried in the junk.</p></div>
+    <div class="alt"><h3>"The timeline query must stay fast"</h3><p>A fair point from <a href="https://github.com/immich-app/immich/discussions/5158#discussioncomment-16389047">alextran1502 on #5158</a>: "the timeline is the most impactful query in the app". That's why the flag is a small keyed table, private mode is off by default, and with no rules there's no tag lookup at all.</p></div>
+    <div class="alt"><h3>A filter chip or exclude filter</h3><p>The new search API can already exclude tags (<a href="https://github.com/immich-app/immich/pull/30179">Immich PR #30179</a>). But a chip anyone can untick is a view, not privacy, and it does nothing for links, sync or the phone app. It's useful, but it doesn't solve this problem.</p></div>
+  </div>
+</div></section>
+
+<section id="views"><div class="w cols">
+  <div>
+    <h2>Views: a great idea, after this</h2>
+    <p><a href="https://github.com/immich-app/immich/discussions/18645#discussioncomment-13400434">ckewok's comment on #18645</a>, the top comment with 31 votes, proposes custom views built from tags, like Mylio's Spaces, each optionally behind a PIN. <a href="https://github.com/immich-app/immich/discussions/18645#discussioncomment-16386384">developery-nl</a> asked for something similar: "a toggleable 'View' of a set of images".</p>
+    <p>I like it, and it was part of my original motivation. While designing, though, I found that a simple private mode plus tag rules covers my workflow completely, without new concepts for everyone else. Views need decisions about which is the default, which apply on which device, how they combine, and how each one is set up and maintained.</p>
+  </div>
+  <div>
+    <h3 style="margin-top:0">How the two fit together</h3>
+    <ul>
+      <li>Private mode is the one boundary that's enforced on the server: it decides what may be shown at all.</li>
+      <li>Views would be saved filters inside that boundary ("person X, not tag Y"), built on the same tag logic and the exclude filters the search API already has.</li>
+      <li>So views can come later, as their own proposal, without redoing any of this. A view never needs to carry security, because private mode already does.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section id="mockups"><div class="w">
+  <h2>What it would look like</h2>
+  <p>These are <b>mockups, not the implementation</b>. I made them by editing the web code of a throwaway Gallery v6.0.0-rc.0 with its own empty database and 52 stock demo photos. The PIN prompt, badges, menu items and settings are hand-made and do nothing. The tag filtering is the real server. For the "locked" screens I moved the 5 demo private photos into the Locked Folder, so the hiding there is real server behaviour standing in for private mode. Every screenshot carries a red MOCKUP label. Click any image to enlarge it.</p>
+
+  <div class="shots">
+    <figure class="wide"><div class="pair">
+      <img src="img/today-tags.jpg" alt="Today: the tag filter list shows only leaf tags such as Coffee, Wine, Coast, with no parents">
+      <img src="img/tags-tree.jpg" alt="Mockup: the tag filter list shows the whole tree, Food with 2 inside, Coffee and Wine indented">
+    </div><figcaption><span class="flag today">TODAY</span><span class="flag">MOCKUP</span><b>Change 1.</b> Left: today only leaf tags are listed. Right: the whole tree, with "N inside" counts.</figcaption></figure>
+
+    <figure><img src="img/tags-tree-private-selected.jpg" alt="Mockup: the parent tag Private is selected and the timeline shows 4 results"><figcaption><span class="flag">MOCKUP</span><b>Picking a parent filters for real.</b> Selecting <code>Private</code> returns its 4 photos from both child tags. The server already did this; only the list was missing.</figcaption></figure>
+
+    <figure><img src="img/locked-timeline.jpg" alt="Mockup: timeline while locked; private photos are absent and the top bar shows Private hidden"><figcaption><span class="flag">MOCKUP</span><b>Locked, the default.</b> Private photos simply aren't there: no gaps, no placeholders. The top bar shows "Private hidden".</figcaption></figure>
+
+    <figure><img src="img/locked-filters.jpg" alt="Mockup: filter panel while locked; the Private tag branch does not appear"><figcaption><span class="flag">MOCKUP</span><b>Nothing leaks through the filters.</b> While locked, the tag list, counts and years are computed without private photos, so the <code>Private</code> branch isn't listed at all.</figcaption></figure>
+
+    <figure><img src="img/pin-prompt.jpg" alt="Mockup: PIN dialog titled Show private photos"><figcaption><span class="flag">MOCKUP</span><b>Unlocking.</b> The same PIN as the Locked Folder. It unlocks this browser only, for 15 minutes or until you lock again.</figcaption></figure>
+
+    <figure><img src="img/menu-mark-private.jpg" alt="Mockup: photo menu with Mark as private next to Move to locked folder"><figcaption><span class="flag">MOCKUP</span><b>Mark one photo.</b> "Mark as private" sits next to "Move to locked folder", so the difference is visible in the menu. A photo made private by a tag rule shows the rule here instead.</figcaption></figure>
+
+    <figure><img src="img/info-private-by-tag.jpg" alt="Mockup: info panel says Private because of the tag Private/Surprises"><figcaption><span class="flag">MOCKUP</span><b>Why is this private?</b> The info panel names the reason: marked by you, or the tag and the rule that made it private.</figcaption></figure>
+
+    <figure><img src="img/multiselect.jpg" alt="Mockup: two photos selected; a lock button is in the selection bar"><figcaption><span class="flag">MOCKUP</span><b>Mark many at once.</b> A lock button in the selection bar. While locked, the photos disappear with a short "Undo".</figcaption></figure>
+
+    <figure><img src="img/multiselect-menu.jpg" alt="Mockup: selection menu with Mark as private and Mark as not private"><figcaption><span class="flag">MOCKUP</span><b>And in the selection menu</b>, both directions: "Mark as private" and "Mark as not private".</figcaption></figure>
+
+    <figure><img src="img/settings-private-mode.jpg" alt="Mockup: Settings, Private mode: switch on, unlock for 15 min, tag Private as a rule with 2 tags inside and 4 photos, 1 photo marked by hand"><figcaption><span class="flag">MOCKUP</span><b>Settings → Private mode.</b> Off by default. Unlock duration (only possible with its own unlock, see open questions), the tags whose whole branch is private (with counts), and how many photos you marked by hand.</figcaption></figure>
+
+    <figure><img src="img/share-link-note.jpg" alt="Mockup: Create link dialog with a note that 1 private photo in this album won't be shown"><figcaption><span class="flag">MOCKUP</span><b>Sharing an album.</b> The dialog says how many private photos the link leaves out. Visitors don't see them in the count or as the cover either.</figcaption></figure>
+
+    <figure><img src="img/album-unlocked.jpg" alt="Mockup: album Santorini 2024 with a private photo shown with its badge"><figcaption><span class="flag">MOCKUP</span><b>Albums keep their private photos.</b> Unlike the Locked Folder, a private photo stays in its albums. You see it there while unlocked; the link above never shows it.</figcaption></figure>
+  </div>
+  <p class="note" style="margin-top:22px">Phone apps (PR 4): the same lock button on the main screen. Private photos only reach the app while it's unlocked, and the app deletes them from its local database and thumbnail cache when it locks. No mockup yet.</p>
+</div></section>
+
+<section id="design"><div class="w">
+  <h2>Technical design</h2>
+  <p>This is the outline for the spec in <code>specs/</code>. Names are placeholders. Code references are to Gallery v6.0.0-rc.0 (Immich v4.0.0).</p>
+  <div class="cols">
+    <div>
+      <h3 style="margin-top:0">One definition</h3>
+      <p>A photo is private for its owner if <b>it carries the private flag, or a tag under one of the owner's private tags</b>. The rule is evaluated when photos are queried, not copied into the flag by a job or workflow. Copying would drift whenever someone untags, renames or moves a tag, and couldn't tell "I marked this" from "a rule marked it".</p>
+      <h3>Where the data lives</h3>
+      <ul>
+        <li><code>asset_private</code>: one row per private photo, keyed by asset id alone like <code>asset_image_adjust</code>. Privacy is the owner's fact about the photo; <code>asset_favorite</code> is keyed by user and asset only because anyone can favorite. Like <code>asset_favorite</code>, it carries <code>createId</code>/<code>updateId</code> and an <code>asset_private_audit</code> table filled by a delete trigger, because the phone apps sync it. It is not a new <code>asset.visibility</code> value, because visibility is exclusive: a photo must be able to be private <em>and</em> archived, or private and hidden (the video half of a Live Photo).</li>
+        <li><code>tag_private</code>: one row per tag whose whole branch is private, keyed by tag id (a tag already belongs to one user). Children come from the existing <code>tag_closure</code>. The spec weighs this against a list of tag ids in the user's preferences, where per-user settings usually live: a table follows a deleted tag through its foreign key, preferences don't.</li>
+        <li>As for the other fork tables: table files in <code>server/src/schema/tables/</code>, the migration in <code>server/src/schema/migrations-gallery/</code>, the foreign keys listed in <code>gallery-upstream-fks.json</code>, the tables removed by <code>scripts/revert-to-immich.sql</code>, and a <code>down()</code> that moves data out rather than dropping it (rules 1 and 3).</li>
+      </ul>
+      <h3>One check, on every read path</h3>
+      <p>A single Kysely expression, roughly <code>isHiddenAsPrivate(viewer)</code>: "NOT EXISTS in <code>asset_private</code>, and NOT EXISTS a tag under the owner's rules". It's added through the existing seams, not copied into each query:</p>
+      <ul>
+        <li>timeline buckets (<code>withTimeBucketAssetFilters</code>, <code>gallery/utils/timeline-scope.ts</code>), search, map, people and faces, memories, albums and their counts and covers, downloads, filter suggestions</li>
+        <li>sync streams to the apps</li>
+        <li>shared links: <code>checkSharedLinkAccess</code> and the queries that list a link's photos, following the per-asset pattern of <code>sharedLinkAssetIsServable</code></li>
+        <li>the viewer scope (<code>utils/viewer-scope.ts</code>), so partners, Spaces and other users never get the owner's private photos</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Who sees what</h3>
+      <table class="stack">
+        <thead><tr><th>Viewer</th><th>Owner's private photos</th></tr></thead>
+        <tbody>
+          <tr><td>Owner, locked (default)</td><td>left out everywhere</td></tr>
+          <tr><td>Owner, unlocked by PIN</td><td>shown, with a badge</td></tr>
+          <tr><td>Partner, Space member, other user</td><td>never</td></tr>
+          <tr><td>Shared link visitor, Public Proxy</td><td>never; not in counts or covers either</td></tr>
+          <tr><td>Stock Immich app, old Gallery app</td><td>never (they can't lock again)</td></tr>
+        </tbody>
+      </table>
+      <h3>Unlocking</h3>
+      <ul>
+        <li>Reuses the Locked Folder PIN. Its unlock today is one expiry on the session (<code>session.pinExpiresAt</code>: 15 minutes, topped up 5 minutes at a time while in use). Sharing it means one unlock opens both the Locked Folder and private photos, with no separate duration; a second expiry would allow the duration choice in the settings mockup. That choice is an open question below. Unlocking is per session either way, so other devices stay locked.</li>
+        <li>New clients learn the state from an added response field and fail closed if it's missing (rule 6).</li>
+        <li>When a photo becomes private, sync streams treat it as removed for clients that are locked or can't decode the new state.</li>
+      </ul>
+      <h3>Tests</h3>
+      <ul>
+        <li>An enumerating matrix (rule 7): every actor above × locked/unlocked × flag/rule/both/neither × every read path and link, against the real services.</li>
+        <li>The access oracle covers link access. A grep gate, like the favorite gate, catches a new asset query that skips the check.</li>
+      </ul>
+      <h3>Already true today</h3>
+      <p>Server-side tag filters already include children via <code>tag_closure</code>. Only the filter panel lists are leaf-only, a choice made on purpose in <code>specs/2026-03-29-tags-filter-access-fix-design.md</code>. PR 1's spec has to address that decision.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="plan"><div class="w">
+  <h2>PR plan</h2>
+  <p>Development is done with <b>Claude Code</b>, as Gallery's CONTRIBUTING encourages, and every PR says so. I steer the design, review the code and answer for every PR.</p>
+  <p>Following CONTRIBUTING: talk first on Discord (this page), a spec in <code>specs/</code> and tests in every PR, and one PR does one thing. Each PR reports whether its diff to Immich files grew or shrank.</p>
+  <div class="steps">
+    <div class="step"><div class="k">Step 0</div><div><p><b>Spec + discussion.</b> One design doc for the whole feature (<code>specs/&lt;date&gt;-private-mode-design.md</code>, as the existing design docs are named): flag, rules, unlock, links and sharing, what each app/server pairing sees, switching back, the test truth table.</p></div></div>
+    <div class="step"><div class="k">PR 1</div><div><p><b>Parent tags in the filter panel</b> (#891). The tree with counts that include children, narrowing too. Independent of private mode, useful for anyone with nested tags.</p></div></div>
+    <div class="step"><div class="k">PR 2</div><div><p><b>Private flag + server enforcement + web.</b> The Gallery table, the single check on every read path and link, withholding from stock and old clients, PIN unlock, and the web UI shown above. Most of the work is the tests.</p></div></div>
+    <div class="step"><div class="k">PR 3</div><div><p><b>Tag rules.</b> The settings picker, one more branch in the same check, and "Private because of tag X".</p></div></div>
+    <div class="step"><div class="k">PR 4</div><div><p><b>Native phone apps.</b> The lock button, private photos only while unlocked, clearing on lock. Follows Gallery's app release cycle.</p></div></div>
+    <div class="step"><div class="k">Later</div><div><p>Blur instead of hide (<a href="https://github.com/open-noodle/gallery/discussions/954">#954</a>), saved views, exclude chips, rule types such as "private person" or "private album" inside the same check. Each would be its own proposal.</p></div></div>
+  </div>
+</div></section>
+
+<section id="questions"><div class="w">
+  <h2>Open questions for maintainers</h2>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Question</th><th>My suggestion</th></tr></thead>
+    <tbody>
+      <tr><td>Is this direction something Gallery would take, split into these PRs?</td><td>Yes, starting with the spec and PR 1.</td></tr>
+      <tr><td>Reuse the Locked Folder PIN, and its unlock too?</td><td>The same PIN, yes. For the unlock: sharing <code>pinExpiresAt</code> adds nothing to the session but opens both at once; a separate expiry for private mode allows its own duration. I'd like your view.</td></tr>
+      <tr><td>What happens to private photos when someone switches back to stock Immich?</td><td>Warn before the switch and offer to move them to the Locked Folder. Otherwise they become ordinary photos.</td></tr>
+      <tr><td>Should the owner's album downloads and exports include private photos?</td><td>Only while unlocked.</td></tr>
+      <tr><td>A per-link "include private photos" option?</td><td>Not in v1. Maybe later, behind the PIN.</td></tr>
+      <tr><td>A per-photo "never private" override against a tag rule?</td><td>Not in v1: the rule wins, so the definition stays two-way.</td></tr>
+      <tr><td>Hide or blur while locked?</td><td>Hide. Blur can come later as an option.</td></tr>
+      <tr><td>The name "Private" next to "Locked Folder"?</td><td>Keep it, with one line on the settings page explaining the difference.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div></section>
+
+<footer><div class="w">
+  <p>Vote counts and quotes were read from GitHub on 21 December 2026. The Gallery code references are to v6.0.0-rc.0. The research, this page and the mockups were made with Claude Code. The mockups were made on a throwaway instance on my own server; no real photos or accounts appear in them.</p>
+  <p>Demo photos: Unsplash photographers via Lorem Picsum. Alan Haverty, Alejandro Escamilla, Aleks Dorohovich, Alex, Alexander Shustov, Allyson Souza, Austin Neill, Barcelona, Christian Bardenhorst, Christopher Sardegna, Daniel Genser, Dorothy Lin, Go Wild, Gozha Net, Isaak Dury, Jassy Onyae, Jeffrey Kam, Jennifer Trovato, Jerry Adney, Johnny Lam, Jon Eckert, Justin Leibow, Kundan Ramisetti, Luke Chesser, Margaret Barley, May Pamintuan, Nicholas Swanson, Oleg Chursin, Paul Evans, Paul Jarvis, Pawel Kadysz, Rafael Souza, Rula Sibai, Ryan Mcguire, Sebastian Muller, Shyamanta Baruah, Tina Rataj, Tony Naccarato, Tyler Wanlass, Yoni Kaplan-Nadel.</p>
+  <p>Ideas credited: the per-photo private design to rivetgeek, views to ckewok and developery-nl, all on Immich #18645.</p>
+</div></footer>
+
+<dialog id="lb" aria-label="Enlarged screenshot"><img alt=""></dialog>
+<script>
+{
+  const lb = document.getElementById('lb'), im = lb.querySelector('img');
+  document.querySelectorAll('figure img').forEach(i => i.addEventListener('click', () => { im.src = i.src; im.alt = i.alt; lb.showModal(); }));
+  lb.addEventListener('click', () => lb.close());
+}
+</script>
+</body>
+</html>
