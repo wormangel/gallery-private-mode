@@ -1,0 +1,22 @@
+## Server version: a plain client vs the iOS app's User-Agent (Gallery clients get the Gallery version)
+$ curl -X GET '$SERVER/api/server/version' 
+{"major":4,"minor":0,"patch":0,"prerelease":null,"featureLevel":5}
+$ curl -X GET '$SERVER/api/server/version' -A immich-ios/5.12.0
+{"major":6,"minor":0,"patch":0,"prerelease":0,"featureLevel":5}
+## /server/features as the iOS app gets it
+$ curl -X GET '$SERVER/api/server/features' -A immich-ios/5.12.0
+   "backups" present: False | searchOptions: True
+## Tag list of the fallback the 5.12.0 app ends up using (Travel/North America/* shown)
+$ curl -X GET '$SERVER/api/search/suggestions/filters' 
+   Travel/North America/USA/California/San Francisco 
+   Travel/North America/USA/New York/Brooklyn 
+   Travel/North America/USA/New York/Manhattan 
+## Tag list a 6.0.0 app uses (Travel/North America/* shown)
+$ curl -X POST '$SERVER/api/search/options' -d '{"dimensions":["tags"],"visibility":"timeline","withSharedSpaces":true}' 
+   Travel/North America 5
+   Travel/North America/USA 5
+   Travel/North America/USA/New York 4
+   Travel/North America/USA/New York/Manhattan 3
+   Travel/North America/USA/California 1
+   Travel/North America/USA/California/San Francisco 1
+   Travel/North America/USA/New York/Brooklyn 1

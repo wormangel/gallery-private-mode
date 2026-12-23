@@ -1,0 +1,26 @@
+## The archived photo and its tag
+$ curl -X GET '$SERVER/api/assets/b1434289-f675-421f-a284-21fe2b9b3231' 
+   IMG_20240511_43.jpg visibility: archive tags: ['Travel/North America/USA/New York/Brooklyn']
+## Tag timeline as the web Tags page asks for it since #651
+# Travel/North America/USA/New York/Brooklyn
+$ curl -X GET '$SERVER/api/timeline/buckets?tagId=eb9085c6-b232-4e0a-9745-21b7614c7853&visibility=timeline&withSharedSpaces=true' 
+  -> 1 photo(s)
+# Travel/North America/USA/New York
+$ curl -X GET '$SERVER/api/timeline/buckets?tagId=a9a06172-c229-4933-9a58-05a54b652428&visibility=timeline&withSharedSpaces=true' 
+  -> 4 photo(s)
+# Travel
+$ curl -X GET '$SERVER/api/timeline/buckets?tagId=214ce010-a8c5-4b08-a836-9515c62ed030&visibility=timeline&withSharedSpaces=true' 
+  -> 12 photo(s)
+## The same tags as the page asked before #651 (tagId only: the server default, archive + timeline)
+# Travel/North America/USA/New York/Brooklyn
+$ curl -X GET '$SERVER/api/timeline/buckets?tagId=eb9085c6-b232-4e0a-9745-21b7614c7853' 
+  -> 2 photo(s)
+# Travel/North America/USA/New York
+$ curl -X GET '$SERVER/api/timeline/buckets?tagId=a9a06172-c229-4933-9a58-05a54b652428' 
+  -> 5 photo(s)
+# Travel
+$ curl -X GET '$SERVER/api/timeline/buckets?tagId=214ce010-a8c5-4b08-a836-9515c62ed030' 
+  -> 13 photo(s)
+## Archive together with withSharedSpaces is refused
+$ curl -X GET '$SERVER/api/timeline/buckets?tagId=eb9085c6-b232-4e0a-9745-21b7614c7853&visibility=archive&withSharedSpaces=true' 
+  -> {'message': 'withSharedSpaces is only supported for non-archived, non-trashed assets'}
