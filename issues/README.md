@@ -6,7 +6,7 @@ Found while testing tags for the Private mode proposal (2026-12-23). Each folder
 
 | Folder | Issue | Filed |
 |---|---|---|
-| [1-ios-5.12-leaf-tags](1-ios-5.12-leaf-tags/issue.md) | iOS app 5.12.0 on a v6 server: search filters list only leaf tags | [#1526](https://github.com/open-noodle/gallery/issues/1526) (2026-12-23) |
+| [1-ios-5.12-leaf-tags](1-ios-5.12-leaf-tags/issue.md) | iOS app 5.12.0 on a v6 server: search filters list only leaf tags | [#1526](https://github.com/open-noodle/gallery/issues/1526) (2026-12-23); to be closed 2026-12-24: works on the v6 app, version mismatch accepted |
 | [2-tags-page-archived](2-tags-page-archived/issue.md) | Tags page no longer shows archived photos (regression from #651) | [#1530](https://github.com/open-noodle/gallery/issues/1530) (2026-12-23) |
 
 **Filing:** the form's "Logs or screenshots" field renders as a shell code block, so paste the `.log` files there and drag the screenshots into the Description.

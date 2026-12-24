@@ -1,4 +1,6 @@
 > Filed as [open-noodle/gallery#1526](https://github.com/open-noodle/gallery/issues/1526) on 2026-12-23.
+>
+> **Outcome (2026-12-24):** to be closed. The maintainer's answer: the app can break when the app and the server are on different major versions, and the breaking changes come from upstream. The v6 app works, so the fix is to update the app.
 
 # Title
 
