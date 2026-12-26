@@ -101,6 +101,7 @@ dialog img{max-width:96vw;max-height:94vh;display:block;border-radius:8px}
     <div>
       <h1>Private mode for Noodle Gallery</h1>
       <div class="by">A proposal by wormangel · draft for discussion · 21 December 2026 · against Gallery v6.0.0-rc.0</div>
+      <p><b>Update, 26 December:</b> PR 1 is open: <a href="https://github.com/open-noodle/gallery/pull/1605">Gallery #1605, parent tags in the filter panel</a>.</p>
       <p><b>Update, 22 December:</b> after the first review, <a href="round-2/">round 2 mockups</a> show the lock without the label, deeply nested tags, and the Android and iOS apps.</p>
       <p class="lead">Private photos stay in your one life timeline. With private mode locked, Gallery leaves them out, and a PIN brings them back. You can mark a photo private yourself, or let a tag you already use (say <code>Private</code>, and everything under it) do it.</p>
       <p>The proposal has three small, opt-in pieces, each a separate PR. People who don't turn it on see no change.</p>
@@ -380,7 +381,7 @@ dialog img{max-width:96vw;max-height:94vh;display:block;border-radius:8px}
   <p>Following CONTRIBUTING: talk first on Discord (this page), a spec in <code>specs/</code> and tests in every PR, and one PR does one thing. Each PR reports whether its diff to Immich files grew or shrank.</p>
   <div class="steps">
     <div class="step"><div class="k">Step 0</div><div><p><b>Spec + discussion.</b> One design doc for the whole feature (<code>specs/&lt;date&gt;-private-mode-design.md</code>, as the existing design docs are named): flag, rules, unlock, links and sharing, what each app/server pairing sees, switching back, the test truth table.</p></div></div>
-    <div class="step"><div class="k">PR 1</div><div><p><b>Parent tags in the filter panel</b> (#891). The tree with counts that include children, narrowing too. Independent of private mode, useful for anyone with nested tags.</p></div></div>
+    <div class="step"><div class="k">PR 1</div><div><p><b>Parent tags in the filter panel</b> (#891). The tree with counts that include children, narrowing too. Independent of private mode, useful for anyone with nested tags. <b>Open:</b> <a href="https://github.com/open-noodle/gallery/pull/1605">#1605</a> (web and server). The phone apps' drill-down (round 2, option C) follows as its own PR.</p></div></div>
     <div class="step"><div class="k">PR 2</div><div><p><b>Private flag + server enforcement + web.</b> The Gallery table, the single check on every read path and link, withholding from stock and old clients, PIN unlock, and the web UI shown above. Most of the work is the tests.</p></div></div>
     <div class="step"><div class="k">PR 3</div><div><p><b>Tag rules.</b> The settings picker, one more branch in the same check, and "Private because of tag X".</p></div></div>
     <div class="step"><div class="k">PR 4</div><div><p><b>Native phone apps.</b> The lock button, private photos only while unlocked, clearing on lock. Follows Gallery's app release cycle.</p></div></div>
