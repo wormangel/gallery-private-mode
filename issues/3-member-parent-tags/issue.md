@@ -30,7 +30,7 @@ The same member can already reach those photos another way: in Search, `POST /se
 
 # Gallery version
 
-v6.0.0 (the code is unchanged on `main` at `4d15ea8`)
+v6.0.0 (the code is unchanged on `main` at `3995dab`)
 
 # Platform
 
